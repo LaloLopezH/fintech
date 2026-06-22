@@ -68,15 +68,20 @@
           "};",
           "",
           "getVar = function (name) {",
-          "    var collectionVal = pm.collectionVariables.get(name);",
-          "    if (collectionVal) return collectionVal;",
+          "    var g = pm.globals.get(name);",
+          "    if (g) return g;",
+          "    var c = pm.collectionVariables.get(name);",
+          "    if (c) return c;",
           "    try { return pm.environment.get(name); } catch (e) { return undefined; }",
           "};",
           "",
-          "setVar = function (name, value) {",
+          "persistVar = function (name, value) {",
+          "    pm.globals.set(name, value);",
           "    pm.collectionVariables.set(name, value);",
           "    try { pm.environment.set(name, value); } catch (e) {}",
           "};",
+          "",
+          "setVar = persistVar;",
           "",
           "requireVar = function (name, hint) {",
           "    var val = getVar(name);",
@@ -90,6 +95,42 @@
           "    var base = getVar('baseUrl') || 'http://localhost:3000';",
           "    pm.request.url = base.replace(/\\/$/, '') + path;",
           "};"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "(function () {",
+          "    var name = pm.info.requestName;",
+          "    var persist = function (key, value) {",
+          "        if (!value) return;",
+          "        pm.globals.set(key, value);",
+          "        pm.collectionVariables.set(key, value);",
+          "        try { pm.environment.set(key, value); } catch (e) {}",
+          "    };",
+          "    if (name === 'Auth - Login' && pm.response.code === 200) {",
+          "        try { persist('token', pm.response.json().token); } catch (e) {}",
+          "        return;",
+          "    }",
+          "    if (pm.response.code !== 201 && pm.response.code !== 202) return;",
+          "    var json;",
+          "    try { json = pm.response.json(); } catch (e) { return; }",
+          "    if (name === 'HP-03 Crédito exitoso' && json.transactionId) {",
+          "        persist('creditTransactionId', json.transactionId);",
+          "        persist('transactionId', json.transactionId);",
+          "    }",
+          "    if (name === 'HP-05 Débito exitoso' && json.transactionId) {",
+          "        persist('debitTransactionId', json.transactionId);",
+          "        persist('transactionId', json.transactionId);",
+          "    }",
+          "    if (name === 'HP-07 Transferencia exitosa' && json.transferId) {",
+          "        persist('transferId', json.transferId);",
+          "        persist('transactionId', json.transferId);",
+          "    }",
+          "})();"
         ]
       }
     }
@@ -118,7 +159,9 @@
                   "pm.test('Login 200', () => pm.response.to.have.status(200));",
                   "const response = pm.response.json();",
                   "pm.test('Token presente', () => pm.expect(response.token).to.be.a('string').and.not.empty);",
-                  "setVar('token', response.token);"
+                  "pm.globals.set('token', response.token);",
+                  "pm.collectionVariables.set('token', response.token);",
+                  "try { pm.environment.set('token', response.token); } catch (e) {}"
                 ],
                 "type": "text/javascript"
               }
@@ -366,8 +409,10 @@
                   "pm.test('amount es string', () => pm.expect(json.amount).to.be.a('string'));",
                   "pm.test('availableBalance es string', () => pm.expect(json.availableBalance).to.be.a('string'));",
                   "pm.test('externalReference', () => pm.expect(json.externalReference).to.eql('hp_credit_ref_001'));",
-                  "setVar('creditTransactionId', json.transactionId);",
-                  "setVar('transactionId', json.transactionId);"
+                  "pm.globals.set('creditTransactionId', json.transactionId);",
+                  "pm.globals.set('transactionId', json.transactionId);",
+                  "pm.collectionVariables.set('creditTransactionId', json.transactionId);",
+                  "pm.collectionVariables.set('transactionId', json.transactionId);"
                 ],
                 "type": "text/javascript"
               }
@@ -418,12 +463,14 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
                   "const json = pm.response.json();",
+                  "pm.globals.set('debitTransactionId', json.transactionId);",
+                  "pm.globals.set('transactionId', json.transactionId);",
+                  "pm.collectionVariables.set('debitTransactionId', json.transactionId);",
+                  "pm.collectionVariables.set('transactionId', json.transactionId);",
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
                   "pm.test('status COMPLETED', () => pm.expect(json.status).to.eql('COMPLETED'));",
-                  "pm.test('amount string decimal', () => pm.expect(json.amount).to.eql('25.50'));",
-                  "setVar('debitTransactionId', json.transactionId);",
-                  "setVar('transactionId', json.transactionId);"
+                  "pm.test('amount string decimal', () => pm.expect(json.amount).to.eql('25.50'));"
                 ],
                 "type": "text/javascript"
               }
@@ -476,13 +523,32 @@
                 "exec": [
                   "pm.test('Accepted (201/202)', () => pm.expect(pm.response.code).to.be.oneOf([201, 202]));",
                   "const json = pm.response.json();",
+                  "pm.globals.set('transferId', json.transferId);",
+                  "pm.globals.set('transactionId', json.transferId);",
+                  "pm.collectionVariables.set('transferId', json.transferId);",
+                  "pm.collectionVariables.set('transactionId', json.transferId);",
                   "pm.test('transferId presente', () => pm.expect(json.transferId).to.be.a('string'));",
-                  "setVar('transferId', json.transferId);",
-                  "setVar('transactionId', json.transferId);",
                   "",
-                  "const token = getVar('token');",
-                  "const baseUrl = getVar('baseUrl');",
-                  "return pollTransfer(json.transferId, token, baseUrl).then(function (result) {",
+                  "const token = pm.globals.get('token') || pm.collectionVariables.get('token');",
+                  "const baseUrl = pm.globals.get('baseUrl') || pm.collectionVariables.get('baseUrl') || 'http://localhost:3000';",
+                  "return new Promise(function (resolve, reject) {",
+                  "    var attempt = 0, maxAttempts = 30;",
+                  "    function poll() {",
+                  "        pm.sendRequest({",
+                  "            url: baseUrl + '/transactions/' + json.transferId,",
+                  "            method: 'GET',",
+                  "            header: { Authorization: 'Bearer ' + token }",
+                  "        }, function (err, res) {",
+                  "            if (err) return reject(err);",
+                  "            var body = res.json();",
+                  "            if (body.status === 'COMPLETED' || body.status === 'FAILED') return resolve(body);",
+                  "            attempt++;",
+                  "            if (attempt >= maxAttempts) return reject(new Error('Transfer poll timeout: ' + body.status));",
+                  "            setTimeout(poll, 1000);",
+                  "        });",
+                  "    }",
+                  "    poll();",
+                  "}).then(function (result) {",
                   "    pm.test('Transferencia COMPLETED', () => pm.expect(result.status).to.eql('COMPLETED'));",
                   "    pm.test('externalReference en transfer', () => pm.expect(result.externalReference).to.be.a('string'));",
                   "}).catch(function (err) {",
@@ -499,7 +565,7 @@
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
-            "url": "{{baseUrl}}/transactions/placeholder",
+            "url": "{{baseUrl}}/transactions/{{transactionId}}",
             "description": "Consulta estado de la transferencia HP-07. Usa {{transactionId}} guardado en el paso anterior."
           },
           "event": [
@@ -507,8 +573,12 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "var txId = requireVar('transactionId', 'Ejecute HP-07 antes.');",
-                  "setRequestUrl('/transactions/' + txId);"
+                  "var txId = pm.globals.get('transactionId') || pm.collectionVariables.get('transactionId');",
+                  "if (!txId) { throw new Error('transactionId vacío. Ejecute HP-07 antes.'); }",
+                  "pm.collectionVariables.set('transactionId', txId);",
+                  "try { pm.environment.set('transactionId', txId); } catch (e) {}",
+                  "var base = pm.collectionVariables.get('baseUrl') || 'http://localhost:3000';",
+                  "pm.request.url = base.replace(/\\/$/, '') + '/transactions/' + txId;"
                 ],
                 "type": "text/javascript"
               }
@@ -517,7 +587,7 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "const txId = getVar('transactionId');",
+                  "const txId = pm.globals.get('transactionId') || pm.collectionVariables.get('transactionId');",
                   "pm.test('200 OK', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('status COMPLETED', () => pm.expect(json.status).to.eql('COMPLETED'));",
@@ -598,7 +668,7 @@
               "mode": "raw",
               "raw": "{\n  \"reason\": \"Devolución comercio HP\"\n}"
             },
-            "url": "{{baseUrl}}/transactions/placeholder/reversal",
+            "url": "{{baseUrl}}/transactions/{{debitTransactionId}}/reversal",
             "description": "Control de reversa única e impacto en saldo (+25.50 al wallet origen)."
           },
           "event": [
@@ -606,8 +676,12 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "var debitId = requireVar('debitTransactionId', 'Ejecute HP-05 antes (débito que se reversará).');",
-                  "setRequestUrl('/transactions/' + debitId + '/reversal');"
+                  "var debitId = pm.globals.get('debitTransactionId') || pm.collectionVariables.get('debitTransactionId');",
+                  "if (!debitId) { throw new Error('debitTransactionId vacío. Ejecute HP-05 antes (débito que se reversará).'); }",
+                  "pm.collectionVariables.set('debitTransactionId', debitId);",
+                  "try { pm.environment.set('debitTransactionId', debitId); } catch (e) {}",
+                  "var base = pm.collectionVariables.get('baseUrl') || 'http://localhost:3000';",
+                  "pm.request.url = base.replace(/\\/$/, '') + '/transactions/' + debitId + '/reversal';"
                 ],
                 "type": "text/javascript"
               }
@@ -892,8 +966,8 @@
                 "exec": [
                   "pm.test('Accepted (201/202)', () => pm.expect(pm.response.code).to.be.oneOf([201, 202]));",
                   "const transferId = pm.response.json().transferId;",
-                  "const token = getVar('token');",
-                  "const baseUrl = getVar('baseUrl');",
+                  "const token = pm.globals.get('token') || pm.collectionVariables.get('token');",
+                  "const baseUrl = pm.globals.get('baseUrl') || pm.collectionVariables.get('baseUrl') || 'http://localhost:3000';",
                   "return pollTransfer(transferId, token, baseUrl).then(function (result) {",
                   "    pm.test('Transfer FAILED por saldo', () => pm.expect(result.status).to.eql('FAILED'));",
                   "}).catch(function (err) {",
@@ -918,7 +992,7 @@
               "mode": "raw",
               "raw": "{\n  \"reason\": \"Segundo intento de reversa\"\n}"
             },
-            "url": "{{baseUrl}}/transactions/placeholder/reversal",
+            "url": "{{baseUrl}}/transactions/{{debitTransactionId}}/reversal",
             "description": "Requiere HP-10 ejecutado. Control de reversa única → 409 Conflict."
           },
           "event": [
@@ -926,8 +1000,12 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "var debitId = requireVar('debitTransactionId', 'Ejecute la carpeta 02 - Happy Path completa (HP-05 y HP-10) antes de CB-06.');",
-                  "setRequestUrl('/transactions/' + debitId + '/reversal');"
+                  "var debitId = pm.globals.get('debitTransactionId') || pm.collectionVariables.get('debitTransactionId');",
+                  "if (!debitId) { throw new Error('debitTransactionId vacío. Ejecute la carpeta 02 - Happy Path completa (HP-05 y HP-10) antes de CB-06.'); }",
+                  "pm.collectionVariables.set('debitTransactionId', debitId);",
+                  "try { pm.environment.set('debitTransactionId', debitId); } catch (e) {}",
+                  "var base = pm.collectionVariables.get('baseUrl') || 'http://localhost:3000';",
+                  "pm.request.url = base.replace(/\\/$/, '') + '/transactions/' + debitId + '/reversal';"
                 ],
                 "type": "text/javascript"
               }
