@@ -1,0 +1,26 @@
+flowchart TB
+  Client[Cliente / Postman]
+  BFF[api-bff :3000]
+  Auth[auth-service]
+  Wallet[wallet-service]
+  Txn[transaction-service]
+  Audit[audit-service]
+  Worker[transaction-worker]
+  PG[(PostgreSQL)]
+  Redis[(Redis)]
+  RMQ[RabbitMQ]
+
+  Client --> BFF
+  BFF --> Auth
+  BFF --> Wallet
+  BFF --> Txn
+  Txn --> PG
+  Wallet --> PG
+  Txn --> Redis
+  Wallet --> Redis
+  Txn --> RMQ
+  Worker --> RMQ
+  Worker --> Txn
+  Audit --> RMQ
+  Audit --> PG
+  Wallet -. lectura fuerte .-> Txn

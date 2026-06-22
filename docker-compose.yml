@@ -1,0 +1,289 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: fintech
+      POSTGRES_PASSWORD: fintech_secret
+      POSTGRES_DB: fintech
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fintech -d fintech"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  pgadmin:
+    image: dpage/pgadmin4:8.14
+    user: root
+    entrypoint: /bin/sh -c "chmod 600 /pgpass && /entrypoint.sh"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@fintech.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+      PGADMIN_REPLACE_SERVERS_ON_STARTUP: "True"
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./infra/pgadmin/servers.json:/pgadmin4/servers.json:ro
+      - ./infra/pgadmin/pgpass:/pgpass
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: fintech
+      RABBITMQ_DEFAULT_PASS: fintech_secret
+      RABBITMQ_ERLANG_COOKIE: fintech_erlang_cookie_change_me
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: apps/auth-service/Dockerfile
+    environment:
+      PORT: 3001
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USER: fintech
+      DATABASE_PASSWORD: fintech_secret
+      DATABASE_NAME: fintech
+      JWT_SECRET: fintech-jwt-secret-change-in-production-min-32-chars
+      JWT_EXPIRES_IN: "3600"
+      INTERNAL_API_KEY: fintech-internal-api-key-change-me
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  wallet-service:
+    build:
+      context: .
+      dockerfile: apps/wallet-service/Dockerfile
+    environment:
+      PORT: 3002
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USER: fintech
+      DATABASE_PASSWORD: fintech_secret
+      DATABASE_NAME: fintech
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_URL: amqp://fintech:fintech_secret@rabbitmq:5672
+      INTERNAL_API_KEY: fintech-internal-api-key-change-me
+      TRANSACTION_SERVICE_URL: http://transaction-service:3003
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3002/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  transaction-service:
+    build:
+      context: .
+      dockerfile: apps/transaction-service/Dockerfile
+      target: api
+    environment:
+      PORT: 3003
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USER: fintech
+      DATABASE_PASSWORD: fintech_secret
+      DATABASE_NAME: fintech
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_URL: amqp://fintech:fintech_secret@rabbitmq:5672
+      INTERNAL_API_KEY: fintech-internal-api-key-change-me
+      WORKER_ID: txn-api-1
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3003/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  transaction-worker:
+    build:
+      context: .
+      dockerfile: apps/transaction-service/Dockerfile
+      target: worker
+    environment:
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USER: fintech
+      DATABASE_PASSWORD: fintech_secret
+      DATABASE_NAME: fintech
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_URL: amqp://fintech:fintech_secret@rabbitmq:5672
+      INTERNAL_API_KEY: fintech-internal-api-key-change-me
+      WORKER_ID: txn-worker-1
+      ENABLE_OUTBOX_PUBLISHER: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      transaction-service:
+        condition: service_healthy
+
+  audit-service:
+    build:
+      context: .
+      dockerfile: apps/audit-service/Dockerfile
+    environment:
+      PORT: 3004
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USER: fintech
+      DATABASE_PASSWORD: fintech_secret
+      DATABASE_NAME: fintech
+      RABBITMQ_URL: amqp://fintech:fintech_secret@rabbitmq:5672
+      INTERNAL_API_KEY: fintech-internal-api-key-change-me
+      AUDIT_HMAC_SECRET: audit-hmac-secret-change-in-production
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3004/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  admin-service:
+    build:
+      context: .
+      dockerfile: apps/admin-service/Dockerfile
+    environment:
+      PORT: 3005
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USER: fintech
+      DATABASE_PASSWORD: fintech_secret
+      DATABASE_NAME: fintech
+      RABBITMQ_URL: amqp://fintech:fintech_secret@rabbitmq:5672
+      INTERNAL_API_KEY: fintech-internal-api-key-change-me
+      TRANSACTION_SERVICE_URL: http://transaction-service:3003
+      AUDIT_SERVICE_URL: http://audit-service:3004
+      WALLET_SERVICE_URL: http://wallet-service:3002
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      transaction-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3005/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  api-bff:
+    build:
+      context: .
+      dockerfile: apps/api-bff/Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      AUTH_SERVICE_URL: http://auth-service:3001
+      WALLET_SERVICE_URL: http://wallet-service:3002
+      TRANSACTION_SERVICE_URL: http://transaction-service:3003
+      AUDIT_SERVICE_URL: http://audit-service:3004
+      ADMIN_SERVICE_URL: http://admin-service:3005
+      JWT_SECRET: fintech-jwt-secret-change-in-production-min-32-chars
+      INTERNAL_API_KEY: fintech-internal-api-key-change-me
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      wallet-service:
+        condition: service_healthy
+      transaction-service:
+        condition: service_healthy
+      audit-service:
+        condition: service_healthy
+      admin-service:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    ports:
+      - "3005:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    depends_on:
+      - prometheus
+
+volumes:
+  postgres_data:
+  pgadmin_data:
+  rabbitmq_data:

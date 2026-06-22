@@ -1,0 +1,19 @@
+sequenceDiagram
+  participant C as Cliente
+  participant B as api-bff
+  participant T as transaction-service
+  participant L as Ledger
+  participant O as Outbox
+
+  C->>B: POST /transactions/{id}/reversal
+  B->>T: POST /internal/reversals
+  T->>T: Idempotency begin
+  T->>T: Lock transacción original
+  alt ya reversada
+    T-->>B: 409 Conflict
+  else válida
+    T->>L: reverseDebit / reverseCredit
+    T->>T: Marca REVERSED
+    T->>O: transaction.reversed
+    T-->>B: 201 Created
+  end

@@ -1,0 +1,8 @@
+-- Schemas per service (database per service pattern)
+CREATE SCHEMA IF NOT EXISTS auth;
+CREATE SCHEMA IF NOT EXISTS wallet;
+CREATE SCHEMA IF NOT EXISTS transaction;
+CREATE SCHEMA IF NOT EXISTS audit;
+CREATE SCHEMA IF NOT EXISTS admin;
+
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";

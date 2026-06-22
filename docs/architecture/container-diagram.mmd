@@ -1,0 +1,28 @@
+flowchart LR
+  subgraph Public["Capa pública"]
+    BFF[api-bff]
+  end
+
+  subgraph Core["Core transaccional"]
+    TXN[transaction-service]
+    LEDGER[Double-entry Ledger]
+    TXN --> LEDGER
+  end
+
+  subgraph Read["Lectura"]
+  WAL[wallet-service]
+  end
+
+  subgraph Infra["Infraestructura"]
+    PG[(PostgreSQL)]
+    Redis[(Redis)]
+    RMQ[RabbitMQ]
+  end
+
+  BFF --> TXN
+  BFF --> WAL
+  WAL -->|balance SoT| TXN
+  TXN --> PG
+  WAL --> PG
+  TXN --> Redis
+  TXN --> RMQ

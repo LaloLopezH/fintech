@@ -1,0 +1,362 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="920" viewBox="0 0 1400 920">
+  <rect width="1400" height="920" fill="#f5f8fc"/>
+
+  <text x="700" y="36" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="bold" fill="#1a2b3c" text-anchor="middle">Vista general — Plataforma Fintech Wallet</text>
+
+  <!-- FUENTES -->
+  
+    <rect x="30" y="60" width="200" height="200" rx="6" fill="#dce8f5" stroke="#7ba3c9" stroke-width="1.5"/>
+    <text x="42" y="82" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#1a2b3c" text-anchor="start">Fuentes</text>
+  
+  
+    <rect x="45" y="95" width="170" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="55" y="113" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Cliente REST /</text>
+<text x="55" y="128" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Postman</text>
+  
+  
+    <rect x="45" y="165" width="170" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="55" y="183" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Integradores</text>
+<text x="55" y="198" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">API REST</text>
+  
+
+  <!-- INGRESO -->
+  
+    <rect x="30" y="280" width="200" height="130" rx="6" fill="#dce8f5" stroke="#7ba3c9" stroke-width="1.5"/>
+    <text x="42" y="302" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#1a2b3c" text-anchor="start">Ingreso</text>
+  
+  
+    <rect x="45" y="315" width="170" height="70" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="55" y="333" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">api-bff :3000</text>
+<text x="55" y="348" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Gateway + Swagger</text>
+<text x="55" y="363" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Correlation ID</text>
+  
+
+  <!-- ALMACENAMIENTO -->
+  
+    <rect x="30" y="430" width="200" height="170" rx="6" fill="#dce8f5" stroke="#7ba3c9" stroke-width="1.5"/>
+    <text x="42" y="452" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#1a2b3c" text-anchor="start">Almacenamiento</text>
+  
+  
+    <rect x="45" y="465" width="170" height="63" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="55" y="483" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">PostgreSQL</text>
+<text x="55" y="498" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">auth · wallet · txn</text>
+<text x="55" y="513" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">audit · admin</text>
+  
+  
+    <rect x="45" y="535" width="170" height="48" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="55" y="553" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Redis</text>
+<text x="55" y="568" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">idempotencia · CB</text>
+  
+
+  <!-- SERVIDOR -->
+  <rect x="260" y="60" width="720" height="540" rx="8" fill="#eef4fb" stroke="#5a8ab5" stroke-width="2"/>
+  <text x="280" y="82" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#5a8ab5" text-anchor="start">Servidor / Docker Compose</text>
+
+  <!-- Queue & Workers -->
+  
+    <rect x="280" y="95" width="200" height="120" rx="6" fill="#dce8f5" stroke="#7ba3c9" stroke-width="1.5"/>
+    <text x="292" y="117" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#1a2b3c" text-anchor="start">Queue y Workers</text>
+  
+  
+    <rect x="295" y="130" width="170" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="305" y="148" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">RabbitMQ</text>
+<text x="305" y="163" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">event bus</text>
+  
+  
+    <rect x="295" y="195" width="170" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="305" y="213" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">transaction-worker</text>
+<text x="305" y="228" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Outbox + Saga</text>
+  
+
+  <!-- Core transaccional -->
+  
+    <rect x="500" y="95" width="230" height="200" rx="6" fill="#dce8f5" stroke="#7ba3c9" stroke-width="1.5"/>
+    <text x="512" y="117" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#1a2b3c" text-anchor="start">Core transaccional</text>
+  
+  
+    <rect x="515" y="130" width="200" height="70" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="525" y="148" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">transaction-service</text>
+<text x="525" y="163" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Ledger doble partida</text>
+<text x="525" y="178" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Idempotencia · Saga</text>
+  
+  
+    <rect x="515" y="215" width="200" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="525" y="233" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">wallet-service</text>
+<text x="525" y="248" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Balance SoT · movimientos</text>
+  
+
+  <!-- Eventos -->
+  
+    <rect x="750" y="95" width="210" height="200" rx="6" fill="#dce8f5" stroke="#7ba3c9" stroke-width="1.5"/>
+    <text x="762" y="117" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#1a2b3c" text-anchor="start">Eventos</text>
+  
+  
+    <rect x="765" y="130" width="180" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="775" y="148" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Transactional Outbox</text>
+<text x="775" y="163" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">publicación confiable</text>
+  
+  
+    <rect x="765" y="200" width="180" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="775" y="218" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Inbox</text>
+<text x="775" y="233" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">deduplicación</text>
+  
+  
+    <rect x="765" y="265" width="180" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="775" y="283" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Saga orchestrator</text>
+<text x="775" y="298" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">compensación</text>
+  
+
+  <!-- Patrones -->
+  
+    <rect x="280" y="320" width="680" height="130" rx="6" fill="#dce8f5" stroke="#7ba3c9" stroke-width="1.5"/>
+    <text x="292" y="342" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#1a2b3c" text-anchor="start">Patrones y reglas</text>
+  
+  
+    <rect x="295" y="355" width="150" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="305" y="373" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Double-entry</text>
+<text x="305" y="388" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">ledger SoT</text>
+  
+  
+    <rect x="460" y="355" width="150" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="470" y="373" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Idempotencia</text>
+<text x="470" y="388" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">estilo Stripe</text>
+  
+  
+    <rect x="625" y="355" width="150" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="635" y="373" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Circuit breaker</text>
+<text x="635" y="388" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">BFF → downstream</text>
+  
+  
+    <rect x="790" y="355" width="150" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="800" y="373" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">RFC 7807</text>
+<text x="800" y="388" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">errores dominio</text>
+  
+
+  <!-- Infra interna -->
+  
+    <rect x="280" y="470" width="680" height="110" rx="6" fill="#dce8f5" stroke="#7ba3c9" stroke-width="1.5"/>
+    <text x="292" y="492" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#1a2b3c" text-anchor="start">Conexiones internas</text>
+  
+  
+    <rect x="295" y="505" width="200" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="305" y="523" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">wallet → txn</text>
+<text x="305" y="538" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">lectura fuerte balance</text>
+  
+  
+    <rect x="510" y="505" width="200" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="520" y="523" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">txn → PG + Redis</text>
+<text x="520" y="538" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">escritura atómica</text>
+  
+  
+    <rect x="725" y="505" width="220" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="735" y="523" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">worker → RMQ</text>
+<text x="735" y="538" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">consume saga + outbox</text>
+  
+
+  <!-- PRESENTACIÓN -->
+  
+    <rect x="1010" y="60" width="360" height="200" rx="6" fill="#dce8f5" stroke="#7ba3c9" stroke-width="1.5"/>
+    <text x="1022" y="82" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#1a2b3c" text-anchor="start">Presentación</text>
+  
+  
+    <rect x="1025" y="95" width="155" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="1035" y="113" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Consulta balance</text>
+<text x="1035" y="128" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">/ movimientos</text>
+  
+  
+    <rect x="1195" y="95" width="160" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="1205" y="113" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Crédito / débito</text>
+<text x="1205" y="128" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">/ transferencia</text>
+  
+  
+    <rect x="1025" y="165" width="155" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="1035" y="183" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Reversa</text>
+<text x="1035" y="198" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">transacciones</text>
+  
+  
+    <rect x="1195" y="165" width="160" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="1205" y="183" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Admin</text>
+<text x="1205" y="198" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">reconciliación</text>
+  
+  
+    <rect x="1110" y="235" width="160" height="48" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="1120" y="253" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Auditoría</text>
+<text x="1120" y="268" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">cadena HMAC</text>
+  
+
+  <!-- API lateral -->
+  
+    <rect x="1010" y="280" width="360" height="200" rx="6" fill="#dce8f5" stroke="#7ba3c9" stroke-width="1.5"/>
+    <text x="1022" y="302" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#1a2b3c" text-anchor="start">API NestJS</text>
+  
+  
+    <rect x="1025" y="315" width="155" height="70" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="1035" y="333" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">auth-service</text>
+<text x="1035" y="348" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">JWT · usuarios</text>
+  
+  
+    <rect x="1195" y="315" width="160" height="70" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="1205" y="333" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">audit-service</text>
+<text x="1205" y="348" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">eventos HMAC</text>
+  
+  
+    <rect x="1110" y="400" width="160" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="1120" y="418" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">admin-service</text>
+<text x="1120" y="433" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">reconciliación KPIs</text>
+  
+
+  <!-- Shared kernel -->
+  
+    <rect x="1010" y="500" width="360" height="100" rx="6" fill="#dce8f5" stroke="#7ba3c9" stroke-width="1.5"/>
+    <text x="1022" y="522" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#1a2b3c" text-anchor="start">Shared kernel</text>
+  
+  
+    <rect x="1025" y="535" width="330" height="45" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="1035" y="553" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">@fintech/shared-kernel — Money (decimal.js), enums, eventos de dominio</text>
+  
+
+  <!-- SALIDAS -->
+  
+    <rect x="30" y="630" width="1340" height="120" rx="6" fill="#dce8f5" stroke="#7ba3c9" stroke-width="1.5"/>
+    <text x="42" y="652" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#1a2b3c" text-anchor="start">Salidas y observabilidad</text>
+  
+  
+    <rect x="45" y="665" width="200" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="55" y="683" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Health checks</text>
+<text x="55" y="698" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">/live · /ready</text>
+  
+  
+    <rect x="265" y="665" width="200" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="275" y="683" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Prometheus :9090</text>
+<text x="275" y="698" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">métricas</text>
+  
+  
+    <rect x="485" y="665" width="200" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="495" y="683" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Grafana :3005</text>
+<text x="495" y="698" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">dashboards KPIs</text>
+  
+  
+    <rect x="705" y="665" width="200" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="715" y="683" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Swagger</text>
+<text x="715" y="698" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">/api/docs</text>
+  
+  
+    <rect x="925" y="665" width="200" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="935" y="683" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">Postman</text>
+<text x="935" y="698" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">colección REST</text>
+  
+  
+    <rect x="1145" y="665" width="210" height="55" rx="6" fill="#f5c842" stroke="#c9a020" stroke-width="1.5"/>
+    <text x="1155" y="683" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">API REST pública</text>
+<text x="1155" y="698" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1a2b3c" text-anchor="start">integradores</text>
+  
+
+  <!-- LEYENDA -->
+  <rect x="30" y="780" width="1340" height="110" rx="6" fill="#ffffff" stroke="#7ba3c9" stroke-width="1.5"/>
+  <text x="50" y="808" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#1a2b3c" text-anchor="start">Leyenda tecnológica</text>
+  <rect x="50" y="825" width="14" height="14" rx="6" fill="#2e7d32" stroke="#2e7d32" stroke-width="1.5"/>
+  <text x="72" y="837" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1a2b3c" text-anchor="start">Open Source:</text>
+  <text x="165" y="837" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#4a6070" text-anchor="start">NestJS · PostgreSQL · Redis · RabbitMQ · TypeORM · decimal.js · Docker · amqplib · ioredis</text>
+  <rect x="50" y="855" width="14" height="14" rx="6" fill="#1565c0" stroke="#1565c0" stroke-width="1.5"/>
+  <text x="72" y="867" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1a2b3c" text-anchor="start">Observabilidad:</text>
+  <text x="165" y="867" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#4a6070" text-anchor="start">Prometheus · Grafana · Pino (logs) · Correlation ID end-to-end</text>
+
+  <!-- Flechas principales -->
+  
+    <defs>
+      <marker id="arr-230-125-280-155" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <polygon points="0 0, 8 4, 0 8" fill="#5a8ab5"/>
+      </marker>
+    </defs>
+    <line x1="230" y1="125" x2="280" y2="155" stroke="#5a8ab5" stroke-width="2" marker-end="url(#arr-230-125-280-155)"/>
+  
+  
+    <defs>
+      <marker id="arr-230-195-280-155" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <polygon points="0 0, 8 4, 0 8" fill="#5a8ab5"/>
+      </marker>
+    </defs>
+    <line x1="230" y1="195" x2="280" y2="155" stroke="#5a8ab5" stroke-width="2" marker-end="url(#arr-230-195-280-155)"/>
+  
+  
+    <defs>
+      <marker id="arr-230-350-260-350" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <polygon points="0 0, 8 4, 0 8" fill="#5a8ab5"/>
+      </marker>
+    </defs>
+    <line x1="230" y1="350" x2="260" y2="350" stroke="#5a8ab5" stroke-width="2" marker-end="url(#arr-230-350-260-350)"/>
+  
+  
+    <defs>
+      <marker id="arr-215-495-260-200" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <polygon points="0 0, 8 4, 0 8" fill="#5a8ab5"/>
+      </marker>
+    </defs>
+    <line x1="215" y1="495" x2="260" y2="200" stroke="#5a8ab5" stroke-width="2" marker-end="url(#arr-215-495-260-200)"/>
+  
+  
+    <defs>
+      <marker id="arr-215-560-260-520" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <polygon points="0 0, 8 4, 0 8" fill="#5a8ab5"/>
+      </marker>
+    </defs>
+    <line x1="215" y1="560" x2="260" y2="520" stroke="#5a8ab5" stroke-width="2" marker-end="url(#arr-215-560-260-520)"/>
+  
+  
+    <defs>
+      <marker id="arr-480-155-500-165" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <polygon points="0 0, 8 4, 0 8" fill="#5a8ab5"/>
+      </marker>
+    </defs>
+    <line x1="480" y1="155" x2="500" y2="165" stroke="#5a8ab5" stroke-width="2" marker-end="url(#arr-480-155-500-165)"/>
+  
+  
+    <defs>
+      <marker id="arr-730-165-750-165" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <polygon points="0 0, 8 4, 0 8" fill="#5a8ab5"/>
+      </marker>
+    </defs>
+    <line x1="730" y1="165" x2="750" y2="165" stroke="#5a8ab5" stroke-width="2" marker-end="url(#arr-730-165-750-165)"/>
+  
+  
+    <defs>
+      <marker id="arr-980-160-1010-130" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <polygon points="0 0, 8 4, 0 8" fill="#5a8ab5"/>
+      </marker>
+    </defs>
+    <line x1="980" y1="160" x2="1010" y2="130" stroke="#5a8ab5" stroke-width="2" marker-end="url(#arr-980-160-1010-130)"/>
+  
+  
+    <defs>
+      <marker id="arr-980-350-1010-350" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <polygon points="0 0, 8 4, 0 8" fill="#5a8ab5"/>
+      </marker>
+    </defs>
+    <line x1="980" y1="350" x2="1010" y2="350" stroke="#5a8ab5" stroke-width="2" marker-end="url(#arr-980-350-1010-350)"/>
+  
+  
+    <defs>
+      <marker id="arr-620-600-620-630" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <polygon points="0 0, 8 4, 0 8" fill="#5a8ab5"/>
+      </marker>
+    </defs>
+    <line x1="620" y1="600" x2="620" y2="630" stroke="#5a8ab5" stroke-width="2" marker-end="url(#arr-620-600-620-630)"/>
+  
+  
+    <defs>
+      <marker id="arr-1110-260-1110-280" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <polygon points="0 0, 8 4, 0 8" fill="#5a8ab5"/>
+      </marker>
+    </defs>
+    <line x1="1110" y1="260" x2="1110" y2="280" stroke="#5a8ab5" stroke-width="2" marker-end="url(#arr-1110-260-1110-280)"/>
+  
+  
+    <defs>
+      <marker id="arr-1270-455-1270-500" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <polygon points="0 0, 8 4, 0 8" fill="#5a8ab5"/>
+      </marker>
+    </defs>
+    <line x1="1270" y1="455" x2="1270" y2="500" stroke="#5a8ab5" stroke-width="2" marker-end="url(#arr-1270-455-1270-500)"/>
+  
+</svg>

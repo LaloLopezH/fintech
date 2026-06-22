@@ -1,0 +1,14 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "Fintech Postgres",
+      "Group": "Fintech",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "fintech",
+      "Username": "fintech",
+      "PassFile": "/pgpass",
+      "SSLMode": "prefer"
+    }
+  }
+}

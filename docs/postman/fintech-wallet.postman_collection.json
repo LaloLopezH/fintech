@@ -1,0 +1,1063 @@
+{
+  "info": {
+    "name": "Fintech Wallet Platform",
+    "description": "Pruebas manuales de wallet y transacciones vía API BFF (http://localhost:3000).\n\n**Prerrequisitos**\n- `docker compose up --build` (incluye transaction-worker para transferencias asíncronas)\n- Credenciales: `senior.backend` / `Password123`\n- Wallets seed: `wal_001` (1500 PEN / 200 USD), `wal_002` (500 PEN / 100 USD)\n\n**Collection Runner (orden obligatorio)**\n1. `00 - Auth & Health`\n2. `02 - Happy Path` (completo, en orden)\n3. `01 - Consultas` (opcional)\n4. `03 - Casos Borde` (CB-06 requiere HP-05 + HP-10)\n\n**Variables**: `token`, `transactionId` y `debitTransactionId` se guardan automáticamente en Collection + Environment.\n\nPara *Wallet bloqueada*: ejecutar el SQL indicado en la descripción del request antes de correrlo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "token", "value": "" },
+    { "key": "walletSource", "value": "wal_001" },
+    { "key": "walletTarget", "value": "wal_002" },
+    { "key": "currency", "value": "PEN" },
+    { "key": "balanceWal001Before", "value": "" },
+    { "key": "balanceWal002Before", "value": "" },
+    { "key": "creditTransactionId", "value": "" },
+    { "key": "debitTransactionId", "value": "" },
+    { "key": "transferId", "value": "" },
+    { "key": "transactionId", "value": "" },
+    { "key": "idempotencyKeyCredit", "value": "manual-hp-credit-001" },
+    { "key": "idempotencyKeyDebit", "value": "manual-hp-debit-001" },
+    { "key": "idempotencyKeyTransfer", "value": "manual-hp-transfer-001" },
+    { "key": "idempotencyKeyReversal", "value": "manual-hp-reversal-001" },
+    { "key": "idempotencyKeyReplay", "value": "manual-replay-debit-001" },
+    { "key": "idempotencyKeyConflict", "value": "manual-conflict-001" },
+    { "key": "idempotencyCorrelationId", "value": "manual-replay-corr-001" },
+    { "key": "replayResponse", "value": "" }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pollTransfer = function (transferId, token, baseUrl, maxAttempts) {",
+          "    maxAttempts = maxAttempts || 30;",
+          "    return new Promise(function (resolve, reject) {",
+          "        var attempt = 0;",
+          "        function poll() {",
+          "            pm.sendRequest({",
+          "                url: baseUrl + '/transactions/' + transferId,",
+          "                method: 'GET',",
+          "                header: { Authorization: 'Bearer ' + token }",
+          "            }, function (err, res) {",
+          "                if (err) return reject(err);",
+          "                var json = res.json();",
+          "                if (json.status === 'COMPLETED' || json.status === 'FAILED') {",
+          "                    return resolve(json);",
+          "                }",
+          "                attempt++;",
+          "                if (attempt >= maxAttempts) {",
+          "                    return reject(new Error('Transfer poll timeout after ' + maxAttempts + 's, last status: ' + json.status));",
+          "                }",
+          "                setTimeout(poll, 1000);",
+          "            });",
+          "        }",
+          "        poll();",
+          "    });",
+          "};",
+          "",
+          "assertNoSensitiveLeak = function (bodyText) {",
+          "    pm.test('No expone información sensible', function () {",
+          "        pm.expect(bodyText).to.not.include('fintech_secret');",
+          "        pm.expect(bodyText).to.not.include('password');",
+          "        pm.expect(bodyText).to.not.include('INTERNAL_API_KEY');",
+          "        pm.expect(bodyText).to.not.include('node_modules');",
+          "        pm.expect(bodyText).to.not.match(/\\bat\\s+\\w+\\./);",
+          "    });",
+          "};",
+          "",
+          "getVar = function (name) {",
+          "    var collectionVal = pm.collectionVariables.get(name);",
+          "    if (collectionVal) return collectionVal;",
+          "    try { return pm.environment.get(name); } catch (e) { return undefined; }",
+          "};",
+          "",
+          "setVar = function (name, value) {",
+          "    pm.collectionVariables.set(name, value);",
+          "    try { pm.environment.set(name, value); } catch (e) {}",
+          "};",
+          "",
+          "requireVar = function (name, hint) {",
+          "    var val = getVar(name);",
+          "    if (!val) {",
+          "        throw new Error(name + ' vacío. ' + (hint || 'Ejecute las requests previas en orden.'));",
+          "    }",
+          "    return val;",
+          "};",
+          "",
+          "setRequestUrl = function (path) {",
+          "    var base = getVar('baseUrl') || 'http://localhost:3000';",
+          "    pm.request.url = base.replace(/\\/$/, '') + path;",
+          "};"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "00 - Auth & Health",
+      "item": [
+        {
+          "name": "Auth - Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"senior.backend\",\n  \"password\": \"Password123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Obtiene JWT para el resto de requests. Ejecutar primero."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login 200', () => pm.response.to.have.status(200));",
+                  "const response = pm.response.json();",
+                  "pm.test('Token presente', () => pm.expect(response.token).to.be.a('string').and.not.empty);",
+                  "setVar('token', response.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Health - BFF Live",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health/live",
+            "description": "Verifica que el BFF esté en línea."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Health 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 - Consultas",
+      "description": "Consultar saldo (disponible por wallet/moneda), movimientos paginados con filtros, y estado transaccional.",
+      "item": [
+        {
+          "name": "Wallet - Balance wal_001 PEN",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/wallets/{{walletSource}}/balance?currency=PEN",
+            "description": "Saldo disponible por wallet y moneda (ledger SoT vía wallet-service)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('walletId correcto', () => pm.expect(json.walletId).to.eql(pm.collectionVariables.get('walletSource')));",
+                  "pm.test('currency PEN', () => pm.expect(json.currency).to.eql('PEN'));",
+                  "pm.test('availableBalance es string decimal', () => {",
+                  "    pm.expect(json.availableBalance).to.be.a('string');",
+                  "    pm.expect(json.availableBalance).to.match(/^\\d+\\.\\d{2}$/);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wallet - Balance wal_001 USD",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/wallets/{{walletSource}}/balance?currency=USD"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('currency USD', () => pm.expect(pm.response.json().currency).to.eql('USD'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wallet - Balance wal_002 PEN",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/wallets/{{walletTarget}}/balance?currency=PEN"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('walletId wal_002', () => pm.expect(pm.response.json().walletId).to.eql('wal_002'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wallet - Movements (todos)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/wallets/{{walletSource}}/movements?currency=PEN&page=1&pageSize=20",
+            "description": "Listado paginado de movimientos."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Estructura paginada', () => {",
+                  "    pm.expect(json.walletId).to.be.a('string');",
+                  "    pm.expect(json.total).to.be.a('number');",
+                  "    pm.expect(json.movements).to.be.an('array');",
+                  "});",
+                  "if (json.movements.length > 0) {",
+                  "    pm.test('amount como string en movimientos', () => {",
+                  "        pm.expect(json.movements[0].amount).to.be.a('string');",
+                  "    });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wallet - Movements (filtro DEBIT + COMPLETED)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/wallets/{{walletSource}}/movements?currency=PEN&type=DEBIT&status=COMPLETED&page=1&pageSize=10",
+            "description": "Filtros por tipo y estado."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "json.movements.forEach((m, i) => {",
+                  "    pm.test('Movimiento ' + i + ' tipo DEBIT', () => pm.expect(m.type).to.eql('DEBIT'));",
+                  "    pm.test('Movimiento ' + i + ' status COMPLETED', () => pm.expect(m.status).to.eql('COMPLETED'));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wallet - Movements (paginación page=2)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/wallets/{{walletSource}}/movements?currency=PEN&page=2&pageSize=5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('pageSize respetado (máx 5)', () => pm.expect(pm.response.json().movements.length).to.be.at.most(5));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Happy Path",
+      "description": "Ejecutar en orden con Collection Runner. Valida débito, crédito, transferencia (doble asiento), reversa, consultas de saldo e idempotencia.",
+      "item": [
+        {
+          "name": "HP-01 Saldo inicial wal_001",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/wallets/{{walletSource}}/balance?currency={{currency}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('balanceWal001Before', pm.response.json().availableBalance);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "HP-02 Saldo inicial wal_002",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/wallets/{{walletTarget}}/balance?currency={{currency}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('balanceWal002Before', pm.response.json().availableBalance);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "HP-03 Crédito exitoso",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKeyCredit}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"walletId\": \"{{walletSource}}\",\n  \"type\": \"CREDIT\",\n  \"amount\": \"50.00\",\n  \"currency\": \"{{currency}}\",\n  \"description\": \"Abono manual HP\",\n  \"externalReference\": \"hp_credit_ref_001\"\n}"
+            },
+            "url": "{{baseUrl}}/transactions",
+            "description": "Transacción atómica: crédito con monto string."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('status COMPLETED', () => pm.expect(json.status).to.eql('COMPLETED'));",
+                  "pm.test('amount es string', () => pm.expect(json.amount).to.be.a('string'));",
+                  "pm.test('availableBalance es string', () => pm.expect(json.availableBalance).to.be.a('string'));",
+                  "pm.test('externalReference', () => pm.expect(json.externalReference).to.eql('hp_credit_ref_001'));",
+                  "setVar('creditTransactionId', json.transactionId);",
+                  "setVar('transactionId', json.transactionId);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "HP-04 Saldo post-crédito wal_001",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/wallets/{{walletSource}}/balance?currency={{currency}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const before = parseFloat(pm.collectionVariables.get('balanceWal001Before'));",
+                  "const after = parseFloat(pm.response.json().availableBalance);",
+                  "pm.test('Saldo incrementó +50.00', () => pm.expect(after).to.eql(before + 50));",
+                  "pm.collectionVariables.set('balanceWal001Before', pm.response.json().availableBalance);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "HP-05 Débito exitoso",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKeyDebit}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"walletId\": \"{{walletSource}}\",\n  \"type\": \"DEBIT\",\n  \"amount\": \"25.50\",\n  \"currency\": \"{{currency}}\",\n  \"description\": \"Pago QR HP\",\n  \"externalReference\": \"hp_debit_ref_001\"\n}"
+            },
+            "url": "{{baseUrl}}/transactions",
+            "description": "Débito atómico con rollback ante falla (validar en casos borde)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('status COMPLETED', () => pm.expect(json.status).to.eql('COMPLETED'));",
+                  "pm.test('amount string decimal', () => pm.expect(json.amount).to.eql('25.50'));",
+                  "setVar('debitTransactionId', json.transactionId);",
+                  "setVar('transactionId', json.transactionId);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "HP-06 Saldo post-débito wal_001",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/wallets/{{walletSource}}/balance?currency={{currency}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const before = parseFloat(pm.collectionVariables.get('balanceWal001Before'));",
+                  "const after = parseFloat(pm.response.json().availableBalance);",
+                  "pm.test('Saldo decrementó -25.50', () => pm.expect(after).to.eql(before - 25.5));",
+                  "pm.collectionVariables.set('balanceWal001Before', pm.response.json().availableBalance);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "HP-07 Transferencia exitosa",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKeyTransfer}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": \"{{walletSource}}\",\n  \"targetWalletId\": \"{{walletTarget}}\",\n  \"amount\": \"10.00\",\n  \"currency\": \"{{currency}}\",\n  \"description\": \"Transferencia HP\"\n}"
+            },
+            "url": "{{baseUrl}}/transactions/transfer",
+            "description": "Doble asiento: débito origen + crédito destino (saga asíncrona). Requiere transaction-worker activo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Accepted (201/202)', () => pm.expect(pm.response.code).to.be.oneOf([201, 202]));",
+                  "const json = pm.response.json();",
+                  "pm.test('transferId presente', () => pm.expect(json.transferId).to.be.a('string'));",
+                  "setVar('transferId', json.transferId);",
+                  "setVar('transactionId', json.transferId);",
+                  "",
+                  "const token = getVar('token');",
+                  "const baseUrl = getVar('baseUrl');",
+                  "return pollTransfer(json.transferId, token, baseUrl).then(function (result) {",
+                  "    pm.test('Transferencia COMPLETED', () => pm.expect(result.status).to.eql('COMPLETED'));",
+                  "    pm.test('externalReference en transfer', () => pm.expect(result.externalReference).to.be.a('string'));",
+                  "}).catch(function (err) {",
+                  "    pm.test('Transfer poll', () => { throw err; });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "HP-07b Transaction - Get Status by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/transactions/placeholder",
+            "description": "Consulta estado de la transferencia HP-07. Usa {{transactionId}} guardado en el paso anterior."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "var txId = requireVar('transactionId', 'Ejecute HP-07 antes.');",
+                  "setRequestUrl('/transactions/' + txId);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const txId = getVar('transactionId');",
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('status COMPLETED', () => pm.expect(json.status).to.eql('COMPLETED'));",
+                  "pm.test('externalReference presente', () => pm.expect(json.externalReference).to.be.a('string'));",
+                  "pm.test('transactionId coincide', () => pm.expect(json.transactionId).to.eql(txId));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "HP-08 Saldos post-transferencia",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/wallets/{{walletSource}}/balance?currency={{currency}}",
+            "description": "Verifica doble asiento: origen -10.00, destino +10.00"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 origen', () => pm.response.to.have.status(200));",
+                  "const sourceAfter = parseFloat(pm.response.json().availableBalance);",
+                  "const sourceBefore = parseFloat(pm.collectionVariables.get('balanceWal001Before'));",
+                  "pm.test('wal_001 -10.00', () => pm.expect(sourceAfter).to.eql(sourceBefore - 10));",
+                  "",
+                  "pm.sendRequest({",
+                  "    url: pm.collectionVariables.get('baseUrl') + '/wallets/' + pm.collectionVariables.get('walletTarget') + '/balance?currency=' + pm.collectionVariables.get('currency'),",
+                  "    method: 'GET',",
+                  "    header: { Authorization: 'Bearer ' + getVar('token') }",
+                  "}, function (err, res) {",
+                  "    pm.test('200 destino', () => pm.expect(res).to.have.property('code', 200));",
+                  "    const targetAfter = parseFloat(res.json().availableBalance);",
+                  "    const targetBefore = parseFloat(pm.collectionVariables.get('balanceWal002Before'));",
+                  "    pm.test('wal_002 +10.00', () => pm.expect(targetAfter).to.eql(targetBefore + 10));",
+                  "    pm.collectionVariables.set('balanceWal001Before', sourceAfter.toFixed(2));",
+                  "    pm.collectionVariables.set('balanceWal002Before', targetAfter.toFixed(2));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "HP-09 Consultar movimientos post-operaciones",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/wallets/{{walletSource}}/movements?currency={{currency}}&type=ALL&page=1&pageSize=20"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('total > 0', () => pm.expect(pm.response.json().total).to.be.above(0));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "HP-10 Reversa exitosa (débito HP-05)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKeyReversal}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Devolución comercio HP\"\n}"
+            },
+            "url": "{{baseUrl}}/transactions/placeholder/reversal",
+            "description": "Control de reversa única e impacto en saldo (+25.50 al wallet origen)."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "var debitId = requireVar('debitTransactionId', 'Ejecute HP-05 antes (débito que se reversará).');",
+                  "setRequestUrl('/transactions/' + debitId + '/reversal');"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('reversal presente', () => pm.expect(json.reversal).to.be.an('object'));",
+                  "pm.test('reversalTransaction COMPLETED', () => pm.expect(json.reversalTransaction.status).to.eql('COMPLETED'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "HP-11 Saldo post-reversa wal_001",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/wallets/{{walletSource}}/balance?currency={{currency}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const before = parseFloat(pm.collectionVariables.get('balanceWal001Before'));",
+                  "const after = parseFloat(pm.response.json().availableBalance);",
+                  "pm.test('Saldo restaurado +25.50 por reversa', () => pm.expect(after).to.eql(before + 25.5));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "HP-12 Idempotencia - primer débito",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKeyReplay}}" },
+              { "key": "X-Correlation-Id", "value": "{{idempotencyCorrelationId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"walletId\": \"{{walletTarget}}\",\n  \"type\": \"DEBIT\",\n  \"amount\": \"5.00\",\n  \"currency\": \"{{currency}}\",\n  \"description\": \"Idempotency replay test\"\n}"
+            },
+            "url": "{{baseUrl}}/transactions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set('replayTransactionId', json.transactionId);",
+                  "pm.collectionVariables.set('replayResponse', JSON.stringify(json));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "HP-13 Idempotencia - reintento misma key",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKeyReplay}}" },
+              { "key": "X-Correlation-Id", "value": "{{idempotencyCorrelationId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"walletId\": \"{{walletTarget}}\",\n  \"type\": \"DEBIT\",\n  \"amount\": \"5.00\",\n  \"currency\": \"{{currency}}\",\n  \"description\": \"Idempotency replay test\"\n}"
+            },
+            "url": "{{baseUrl}}/transactions",
+            "description": "Misma Idempotency-Key + mismo body → misma respuesta (replay)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const replayRaw = pm.collectionVariables.get('replayResponse');",
+                  "if (!replayRaw) {",
+                  "    pm.test.skip('Ejecute HP-12 primero');",
+                  "    return;",
+                  "}",
+                  "pm.test('201 Created (replay)', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "const first = JSON.parse(replayRaw);",
+                  "pm.test('Mismo transactionId', () => pm.expect(json.transactionId).to.eql(first.transactionId));",
+                  "pm.test('Mismo status', () => pm.expect(json.status).to.eql(first.status));",
+                  "pm.test('Mismo amount string', () => pm.expect(json.amount).to.eql(first.amount));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Casos Borde",
+      "description": "Validaciones de reglas de negocio y errores controlados.\n\n**Importante**: Ejecutar después de `02 - Happy Path`. CB-06 depende de `debitTransactionId` (HP-05) y de que HP-10 haya reversado ese débito.",
+      "item": [
+        {
+          "name": "CB-01 Débito saldo insuficiente",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "manual-edge-insufficient-{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"walletId\": \"{{walletTarget}}\",\n  \"type\": \"DEBIT\",\n  \"amount\": \"999999.00\",\n  \"currency\": \"{{currency}}\",\n  \"description\": \"Debito sin fondos\"\n}"
+            },
+            "url": "{{baseUrl}}/transactions",
+            "description": "No se permite saldo negativo. Rollback atómico: saldo no cambia."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.sendRequest({",
+                  "    url: pm.collectionVariables.get('baseUrl') + '/wallets/' + pm.collectionVariables.get('walletTarget') + '/balance?currency=' + pm.collectionVariables.get('currency'),",
+                  "    method: 'GET',",
+                  "    header: { Authorization: 'Bearer ' + getVar('token') }",
+                  "}, function (err, res) {",
+                  "    if (!err) pm.collectionVariables.set('balanceBeforeInsufficient', res.json().availableBalance);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('422 Unprocessable', () => pm.response.to.have.status(422));",
+                  "const json = pm.response.json();",
+                  "pm.test('tipo insufficient_balance', () => pm.expect(json.type).to.eql('insufficient_balance'));",
+                  "assertNoSensitiveLeak(pm.response.text());",
+                  "",
+                  "pm.sendRequest({",
+                  "    url: pm.collectionVariables.get('baseUrl') + '/wallets/' + pm.collectionVariables.get('walletTarget') + '/balance?currency=' + pm.collectionVariables.get('currency'),",
+                  "    method: 'GET',",
+                  "    header: { Authorization: 'Bearer ' + getVar('token') }",
+                  "}, function (err, res) {",
+                  "    pm.test('Saldo sin cambios tras rollback', () => {",
+                  "        pm.expect(res.json().availableBalance).to.eql(pm.collectionVariables.get('balanceBeforeInsufficient'));",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CB-02 Wallet bloqueada (BLOCKED)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "manual-edge-blocked-{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"walletId\": \"{{walletTarget}}\",\n  \"type\": \"DEBIT\",\n  \"amount\": \"1.00\",\n  \"currency\": \"{{currency}}\",\n  \"description\": \"Debito wallet bloqueada\"\n}"
+            },
+            "url": "{{baseUrl}}/transactions",
+            "description": "**Prerequisito SQL** (ejecutar antes):\n```sql\nUPDATE transaction.wallet_registry SET status = 'BLOCKED' WHERE wallet_id = 'wal_002';\n```\n**Restaurar después**:\n```sql\nUPDATE transaction.wallet_registry SET status = 'ACTIVE' WHERE wallet_id = 'wal_002';\n```\nSolo wallets ACTIVE pueden operar."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('422 Unprocessable', () => pm.response.to.have.status(422));",
+                  "pm.test('tipo wallet_inactive', () => pm.expect(pm.response.json().type).to.eql('wallet_inactive'));",
+                  "assertNoSensitiveLeak(pm.response.text());"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CB-03 Wallet inexistente",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "manual-edge-notfound-{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"walletId\": \"wal_999\",\n  \"type\": \"DEBIT\",\n  \"amount\": \"1.00\",\n  \"currency\": \"{{currency}}\",\n  \"description\": \"Wallet inexistente\"\n}"
+            },
+            "url": "{{baseUrl}}/transactions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                  "pm.test('tipo wallet_not_found', () => pm.expect(pm.response.json().type).to.eql('wallet_not_found'));",
+                  "assertNoSensitiveLeak(pm.response.text());"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CB-04 Transferencia moneda no soportada (EUR)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "manual-edge-currency-{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": \"{{walletSource}}\",\n  \"targetWalletId\": \"{{walletTarget}}\",\n  \"amount\": \"10.00\",\n  \"currency\": \"EUR\",\n  \"description\": \"Moneda distinta\"\n}"
+            },
+            "url": "{{baseUrl}}/transactions/transfer",
+            "description": "No se permite operar con monedas distintas / no soportadas."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('422 Unprocessable', () => pm.response.to.have.status(422));",
+                  "pm.test('tipo currency_mismatch', () => pm.expect(pm.response.json().type).to.eql('currency_mismatch'));",
+                  "assertNoSensitiveLeak(pm.response.text());"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CB-05 Transferencia saldo insuficiente (saga FAILED)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "manual-edge-transfer-insuf-{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceWalletId\": \"{{walletSource}}\",\n  \"targetWalletId\": \"{{walletTarget}}\",\n  \"amount\": \"999999.00\",\n  \"currency\": \"{{currency}}\",\n  \"description\": \"Transfer sin fondos\"\n}"
+            },
+            "url": "{{baseUrl}}/transactions/transfer",
+            "description": "Acepta 202 pero la saga falla; saldos no cambian."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Accepted (201/202)', () => pm.expect(pm.response.code).to.be.oneOf([201, 202]));",
+                  "const transferId = pm.response.json().transferId;",
+                  "const token = getVar('token');",
+                  "const baseUrl = getVar('baseUrl');",
+                  "return pollTransfer(transferId, token, baseUrl).then(function (result) {",
+                  "    pm.test('Transfer FAILED por saldo', () => pm.expect(result.status).to.eql('FAILED'));",
+                  "}).catch(function (err) {",
+                  "    pm.test('Transfer poll', () => { throw err; });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CB-06 Revertir transacción ya reversada",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "manual-edge-double-reversal-{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Segundo intento de reversa\"\n}"
+            },
+            "url": "{{baseUrl}}/transactions/placeholder/reversal",
+            "description": "Requiere HP-10 ejecutado. Control de reversa única → 409 Conflict."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "var debitId = requireVar('debitTransactionId', 'Ejecute la carpeta 02 - Happy Path completa (HP-05 y HP-10) antes de CB-06.');",
+                  "setRequestUrl('/transactions/' + debitId + '/reversal');"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                  "const json = pm.response.json();",
+                  "pm.test('tipo conflicto RFC7807', () => {",
+                  "    pm.expect(json.title).to.eql('CONFLICT');",
+                  "    pm.expect(json.type).to.include('conflict');",
+                  "});",
+                  "assertNoSensitiveLeak(pm.response.text());"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CB-07a Idempotency-Key - request inicial",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKeyConflict}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"walletId\": \"{{walletTarget}}\",\n  \"type\": \"CREDIT\",\n  \"amount\": \"1.00\",\n  \"currency\": \"{{currency}}\",\n  \"description\": \"Conflicto idempotencia - inicial\"\n}"
+            },
+            "url": "{{baseUrl}}/transactions",
+            "description": "Primer request con key fija. Ejecutar antes de CB-07."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CB-07 Idempotency-Key con body diferente",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKeyConflict}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"walletId\": \"{{walletTarget}}\",\n  \"type\": \"CREDIT\",\n  \"amount\": \"99.99\",\n  \"currency\": \"{{currency}}\",\n  \"description\": \"Conflicto idempotencia - monto distinto\"\n}"
+            },
+            "url": "{{baseUrl}}/transactions",
+            "description": "Ejecutar DESPUÉS de CB-07a. Misma key, body distinto → 409 Conflict."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                  "pm.test('tipo idempotency_conflict', () => pm.expect(pm.response.json().type).to.eql('idempotency_conflict'));",
+                  "assertNoSensitiveLeak(pm.response.text());"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CB-08 Consulta saldo wallet inexistente",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/wallets/wal_999/balance?currency=PEN",
+            "description": "Error controlado en consulta (404)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                  "assertNoSensitiveLeak(pm.response.text());"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "CB-09 Monto inválido (no string decimal)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "manual-edge-invalid-amount-{{$guid}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"walletId\": \"{{walletSource}}\",\n  \"type\": \"DEBIT\",\n  \"amount\": 25.50,\n  \"currency\": \"{{currency}}\",\n  \"description\": \"Monto como number (invalido)\"\n}"
+            },
+            "url": "{{baseUrl}}/transactions",
+            "description": "Montos deben ser string decimal; number JSON es rechazado por validación."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "assertNoSensitiveLeak(pm.response.text());"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

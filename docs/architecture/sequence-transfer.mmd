@@ -1,0 +1,18 @@
+sequenceDiagram
+  participant C as Cliente
+  participant B as api-bff
+  participant T as transaction-service
+  participant S as TransferSaga
+  participant L as Ledger
+  participant O as Outbox
+
+  C->>B: POST /transactions/transfer
+  B->>T: POST /internal/transfers
+  T->>T: Idempotency + Wallet ACTIVE
+  T->>O: transfer.requested
+  T-->>B: 202 Accepted
+  S->>T: processTransfer
+  S->>L: postDebit origen
+  S->>L: postCredit destino
+  S->>O: wallet.debited / wallet.credited
+  S->>O: transfer.completed
