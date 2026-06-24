@@ -106,11 +106,9 @@ export class WalletConsumerService implements OnModuleInit {
 
     this.connection = await amqp.connect(url);
 
-    const channel = await this.connection.createChannel();
+    const channel = await this.waitForQueue(this.connection, queue);
 
     await channel.assertExchange(exchange, 'topic', { durable: true });
-
-    await this.waitForQueue(channel, queue);
 
 
 
@@ -166,17 +164,27 @@ export class WalletConsumerService implements OnModuleInit {
 
 
 
-  private async waitForQueue(channel: amqp.Channel, queue: string, retries = 30): Promise<void> {
+  private async waitForQueue(
+    connection: amqp.ChannelModel,
+    queue: string,
+    retries = 30,
+  ): Promise<amqp.Channel> {
 
     for (let attempt = 0; attempt < retries; attempt++) {
+
+      const channel = await connection.createChannel();
+
+      channel.on('error', () => undefined);
 
       try {
 
         await channel.checkQueue(queue);
 
-        return;
+        return channel;
 
       } catch {
+
+        await channel.close().catch(() => undefined);
 
         await new Promise((resolve) => setTimeout(resolve, 2000));
 
